@@ -1,5 +1,7 @@
 # AstroTask: Gamified LLM Trainee Portal
 
+[![CI](https://github.com/riyakumari0/Task_management_system/actions/workflows/ci.yml/badge.svg)](https://github.com/riyakumari0/Task_management_system/actions/workflows/ci.yml)
+
 A modern, role-based web application built to manage large-scale LLM training, data labeling, and AI evaluation teams. 
 
 With a premium "Botanical Green" aesthetic, AstroTask provides a dual-role environment where **Lead Evaluators (Admins)** can seamlessly deploy bulk tasks, and **LLM Trainees (Members)** can complete assignments to earn XP, level up, and climb the leaderboard.
@@ -17,13 +19,14 @@ With a premium "Botanical Green" aesthetic, AstroTask provides a dual-role envir
 * **Bulk Task Upload:** Need to import 500 prompts for RLHF? Instantly paste plain text lists or JSON arrays directly into the Kanban board to automatically generate massive task batches.
 * **Mass Assignment:** Assign hundreds of tasks to specific Trainees in a single click.
 * **Team Management:** Add Trainees manually, securely approve pending registrations, and remove inactive members (tasks are safely preserved and unassigned).
-* **Support Ticketing System:** Monitor trainee support chats, see escalated issues, and notify trainees when their tickets are "Processing" or "Solved".
+* **AI Support Triage:** A Gemini-powered assistant answers trainee questions, asks for details when a problem is unclear, and escalates real issues to the admin queue. Admins mark tickets "Processing" or "Solved", and the trainee is notified.
 * **Progress Tracker:** See every trainee's level and XP in one table.
 
 ### 👨‍💻 LLM Trainee (Member) Features
 * **Personalized Workspace:** Trainees get a dedicated view showing only the projects and tasks assigned to them.
 * **Gamification:** Completing a task awards 50 XP (once per task). Every 100 XP is a new level, shown on the Track page. Admins see the Top Performers leaderboard.
 * **Notifications:** The navigation bell shows updates when an Admin starts on or resolves a support ticket.
+* **AI Support Chat:** Ask the assistant how the app works or about your own tasks. It hands anything it can't solve to a Lead Evaluator.
 * **Focus Mode:** A distraction-free timer built straight into the Kanban board to help Trainees power through deep-work evaluation batches.
 
 ## 🛠 Tech Stack
@@ -31,6 +34,8 @@ With a premium "Botanical Green" aesthetic, AstroTask provides a dual-role envir
 * **Framework:** [Next.js 16 (App Router)](https://nextjs.org/) + React 19 + TypeScript
 * **Database:** [Prisma ORM](https://www.prisma.io/) + SQLite
 * **Auth:** JWT in HTTP-only cookies (jose) + bcrypt password hashing, plus optional Google / X / Facebook login (OAuth 2.0 with PKCE)
+* **AI:** Google Gemini API (support triage with structured JSON output, rule-based fallback when no key is set)
+* **DevOps:** Docker (multi-stage, non-root, health check), GitHub Actions CI with end-to-end smoke tests
 * **Styling:** Custom CSS (Botanical Green Theme)
 * **Icons:** [Lucide React](https://lucide.dev/)
 
@@ -47,9 +52,10 @@ With a premium "Botanical Green" aesthetic, AstroTask provides a dual-role envir
    npm install
    ```
 
-3. **Set the login secret** (required, at least 32 characters)
+3. **Create the settings file** (`JWT_SECRET` must be at least 32 characters; see `.env.example` for optional keys)
    ```bash
-   echo "JWT_SECRET=$(openssl rand -hex 32)" > .env
+   echo 'DATABASE_URL="file:./dev.db"' > .env
+   echo "JWT_SECRET=$(openssl rand -hex 32)" >> .env
    ```
 
 4. **Initialize the Database**
@@ -71,3 +77,25 @@ With a premium "Botanical Green" aesthetic, AstroTask provides a dual-role envir
    npm run make-admin -- you@example.com
    ```
    After that, approve everyone else from the Team Management page.
+
+## 🐳 Run with Docker
+
+```bash
+docker build -t astrotask .
+docker run -d --name astrotask -p 3000:3000 \
+  -e JWT_SECRET="$(openssl rand -hex 32)" \
+  -v astrotask-data:/data \
+  astrotask
+docker exec astrotask npm run make-admin -- you@example.com   # after signing up
+```
+
+- The database is stored in the `astrotask-data` volume, so it survives restarts and new versions.
+- The container runs as a non-root user, has a health check, and creates or updates its database tables on start without dropping data.
+- Pass optional keys the same way, for example `-e GEMINI_API_KEY=...`.
+
+## ✅ Continuous Integration
+
+Every push and pull request runs [GitHub Actions](.github/workflows/ci.yml):
+
+1. **Build and smoke test:** checks the database schema, type-checks and builds the app, then starts it and tests sign-up, approval, login, sessions and that no API leaks password hashes.
+2. **Docker image:** builds the image, runs the container and checks that it responds.

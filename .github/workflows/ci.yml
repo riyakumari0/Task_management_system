@@ -1,0 +1,119 @@
+# Runs on every push and pull request to main:
+#   1. app:    type-check and build, then start the app and test login end to end
+#   2. docker: build the Docker image, run it, and check that it answers
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # stops on the first failing command, including inside pipes
+
+jobs:
+  app:
+    name: Build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: file:./ci.db
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check the database schema
+        run: npx prisma validate
+
+      - name: Generate the database client
+        run: npx prisma generate
+
+      - name: Create a test database
+        run: npx prisma db push --skip-generate
+
+      - name: Type-check and build
+        run: npx next build
+
+      - name: Smoke test
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          npx next start -p 3000 > server.log 2>&1 &
+          BASE=http://localhost:3000
+          JSON='Content-Type: application/json'
+          status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+
+          for i in $(seq 1 30); do curl -fs "$BASE/" > /dev/null && break; sleep 1; done
+
+          echo "Home page loads"
+          test "$(status "$BASE/")" = 200
+
+          echo "Protected API needs a login"
+          test "$(status "$BASE/api/auth/me")" = 401
+
+          echo "Signing up as admin is only a request: login stays blocked until approved"
+          curl -fs -X POST "$BASE/api/auth/register" -H "$JSON" \
+            -d '{"name":"CI Admin","email":"ci@example.com","password":"ci-password-123","role":"ADMIN"}'
+          test "$(status -X POST "$BASE/api/auth/login" -H "$JSON" \
+            -d '{"email":"ci@example.com","password":"ci-password-123"}')" = 403
+
+          echo "Wrong password is refused"
+          test "$(status -X POST "$BASE/api/auth/login" -H "$JSON" \
+            -d '{"email":"ci@example.com","password":"wrong-password"}')" = 400
+
+          echo "After approval, login works and the session cookie is accepted"
+          npm run make-admin -- ci@example.com
+          TOKEN=$(curl -s -D - -o /dev/null -X POST "$BASE/api/auth/login" -H "$JSON" \
+            -d '{"email":"ci@example.com","password":"ci-password-123"}' \
+            | sed -nE 's/^[Ss]et-[Cc]ookie: session=([^;]+).*/\1/p')
+          test -n "$TOKEN"
+          ME=$(curl -fs -H "Cookie: session=$TOKEN" "$BASE/api/auth/me")
+          grep -q '"role":"ADMIN"' <<< "$ME"
+
+          echo "No API returns password hashes"
+          USERS=$(curl -fs -H "Cookie: session=$TOKEN" "$BASE/api/users?limit=none")
+          if grep -q passwordHash <<< "$USERS"; then echo "Password hashes leaked"; exit 1; fi
+
+          echo "All checks passed"
+
+      - name: Show server log
+        if: failure()
+        run: cat server.log || true
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the image
+        run: docker build -t astrotask:ci .
+
+      - name: Run the container and check it answers
+        run: |
+          docker run -d --name app -p 3000:3000 -e JWT_SECRET="$(openssl rand -hex 32)" astrotask:ci
+          for i in $(seq 1 60); do curl -fs http://localhost:3000/ > /dev/null && break; sleep 2; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/auth/me)" = 401
+          echo "Container is healthy"
+
+      - name: Show container log
+        if: failure()
+        run: docker logs app || true

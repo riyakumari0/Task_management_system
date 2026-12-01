@@ -49,7 +49,10 @@ npm run make-admin -- you@example.com
 A 25-minute timer, available on a trainee's own tasks that are In progress.
 
 ### Support chat
-- The bot uses simple rules, not an AI model. It asks for details when a message is short and general, and otherwise escalates it to admins.
+- With `GEMINI_API_KEY` set, Gemini answers questions about the app, asks for details when a problem is unclear, and escalates to admins when a person is needed.
+- To do this, the trainee's message, their last 10 chat messages and up to 20 of their own task titles are sent to Google's Gemini API. The app adds no names, emails or other people's data, but anything typed in the chat is included.
+- Without a key, or if Gemini fails, the bot uses simple fixed replies and still escalates.
+- Each person can send 20 messages an hour.
 - Admins mark an escalated issue as Processing or Solved, and the trainee gets a notification.
 - Messages can be up to 2,000 characters.
 
@@ -102,6 +105,7 @@ Removing a user deletes their memberships, messages and notifications. Their tas
 | Dashboard screens | `src/app/dashboard/` |
 | API routes | `src/app/api/` |
 | Sessions and login checks | `src/lib/auth.ts` |
+| AI support bot | `src/lib/supportBot.ts` |
 | Google, X and Facebook login | `src/lib/oauth.ts` |
 | Database client | `src/lib/prisma.ts` |
 | First-admin script | `scripts/make-admin.mjs` |
