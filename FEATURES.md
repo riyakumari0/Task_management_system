@@ -114,6 +114,5 @@ Removing a user deletes their memberships, messages and notifications. Their tas
 
 - Some screens show sample data: the trainee dashboard's progress chart and evaluation batches, the calendar panel, and the Reports numbers. The report download buttons aren't connected yet.
 - "Forgot password?" isn't connected yet.
-- The Track page doesn't list trainees for admins yet, and project cards show 0 tasks.
 - SQLite needs permanent storage when hosted, or data can be lost on each deploy.
-- There are no automated tests yet.
+- There are no unit tests yet. On every push, CI builds the app and the Docker image and runs an end-to-end check of sign-up, approval and login.
