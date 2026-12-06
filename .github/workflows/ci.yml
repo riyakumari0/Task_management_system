@@ -64,8 +64,12 @@ jobs:
           echo "Home page loads"
           test "$(status "$BASE/")" = 200
 
-          echo "Protected API needs a login"
+          echo "Health check reaches the database"
+          test "$(status "$BASE/api/health")" = 200
+
+          echo "Protected APIs need a login"
           test "$(status "$BASE/api/auth/me")" = 401
+          test "$(status "$BASE/api/reports")" = 401
 
           echo "Signing up as admin is only a request: login stays blocked until approved"
           curl -fs -X POST "$BASE/api/auth/register" -H "$JSON" \
@@ -90,6 +94,12 @@ jobs:
           USERS=$(curl -fs -H "Cookie: session=$TOKEN" "$BASE/api/users?limit=none")
           if grep -q passwordHash <<< "$USERS"; then echo "Password hashes leaked"; exit 1; fi
 
+          echo "Admins get the team report and its CSV download"
+          REPORT=$(curl -fs -H "Cookie: session=$TOKEN" "$BASE/api/reports")
+          grep -q '"role":"ADMIN"' <<< "$REPORT"
+          CSV=$(curl -fs -H "Cookie: session=$TOKEN" "$BASE/api/reports?format=csv")
+          grep -q '^"Name","Email"' <<< "$CSV"
+
           echo "All checks passed"
 
       - name: Show server log
@@ -111,7 +121,15 @@ jobs:
           docker run -d --name app -p 3000:3000 -e JWT_SECRET="$(openssl rand -hex 32)" astrotask:ci
           for i in $(seq 1 60); do curl -fs http://localhost:3000/ > /dev/null && break; sleep 2; done
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/health)" = 200
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/auth/me)" = 401
+
+          echo "Docker's own HEALTHCHECK marks the container healthy"
+          for i in $(seq 1 45); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' app)" = healthy ] && break
+            sleep 2
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' app)" = healthy
           echo "Container is healthy"
 
       - name: Show container log

@@ -21,12 +21,14 @@ With a premium "Botanical Green" aesthetic, AstroTask provides a dual-role envir
 * **Team Management:** Add Trainees manually, securely approve pending registrations, and remove inactive members (tasks are safely preserved and unassigned).
 * **AI Support Triage:** A Gemini-powered assistant answers trainee questions, asks for details when a problem is unclear, and escalates real issues to the admin queue. Admins mark tickets "Processing" or "Solved", and the trainee is notified.
 * **Progress Tracker:** See every trainee's level and XP in one table.
+* **Reports & CSV Export:** Live team numbers (tasks done, in progress, in review, pending approvals) and a one-click CSV with every trainee's XP, level and task counts.
 
 ### 👨‍💻 LLM Trainee (Member) Features
 * **Personalized Workspace:** Trainees get a dedicated view showing only the projects and tasks assigned to them.
 * **Gamification:** Completing a task awards 50 XP (once per task). Every 100 XP is a new level, shown on the Track page. Admins see the Top Performers leaderboard.
 * **Notifications:** The navigation bell shows updates when an Admin starts on or resolves a support ticket.
 * **AI Support Chat:** Ask the assistant how the app works or about your own tasks. It hands anything it can't solve to a Lead Evaluator.
+* **My Report:** See your own progress and XP, and download your task history as a CSV.
 * **Focus Mode:** A distraction-free timer built straight into the Kanban board to help Trainees power through deep-work evaluation batches.
 
 ## 🛠 Tech Stack
@@ -90,12 +92,13 @@ docker exec astrotask npm run make-admin -- you@example.com   # after signing up
 ```
 
 - The database is stored in the `astrotask-data` volume, so it survives restarts and new versions.
-- The container runs as a non-root user, has a health check, and creates or updates its database tables on start without dropping data.
+- The container runs as a non-root user and creates or updates its database tables on start without dropping data.
+- Its health check calls `/api/health`, which answers `200` only when the app can reach its database. Check it with `docker inspect -f '{{.State.Health.Status}}' astrotask`.
 - Pass optional keys the same way, for example `-e GEMINI_API_KEY=...`.
 
 ## ✅ Continuous Integration
 
 Every push and pull request runs [GitHub Actions](.github/workflows/ci.yml):
 
-1. **Build and smoke test:** checks the database schema, type-checks and builds the app, then starts it and tests sign-up, approval, login, sessions and that no API leaks password hashes.
-2. **Docker image:** builds the image, runs the container and checks that it responds.
+1. **Build and smoke test:** checks the database schema, type-checks and builds the app, then starts it and tests the health check, sign-up, approval, login, sessions, the admin report and CSV, and that no API leaks password hashes.
+2. **Docker image:** builds the image, runs the container, and waits until Docker's own health check marks it healthy.

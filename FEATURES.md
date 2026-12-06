@@ -48,6 +48,12 @@ npm run make-admin -- you@example.com
 ### Focus mode
 A 25-minute timer, available on a trainee's own tasks that are In progress.
 
+### Reports
+- Admins see active trainees, tasks done out of all tasks, tasks in progress and in review, and accounts waiting for approval.
+- Their CSV download has one row per trainee: level, XP, tasks assigned, tasks in each column, and completion %.
+- Trainees see their own tasks done, in progress and in review, plus their XP and level. Their CSV lists each of their tasks with its project, status, due date and last update.
+- CSV cells that start with `=`, `+`, `-` or `@` get a leading `'`, so spreadsheet apps don't run them as formulas.
+
 ### Support chat
 - With `GEMINI_API_KEY` set, Gemini answers questions about the app, asks for details when a problem is unclear, and escalates to admins when a person is needed.
 - To do this, the trainee's message, their last 10 chat messages and up to 20 of their own task titles are sent to Google's Gemini API. The app adds no names, emails or other people's data, but anything typed in the chat is included.
@@ -90,6 +96,8 @@ A 25-minute timer, available on a trainee's own tasks that are In progress.
 | `/api/support/action` | POST | Admin | Mark an issue Processing or Solved |
 | `/api/notifications` | GET | Logged in | Latest 20 notifications |
 | `/api/notifications/read` | PATCH | Logged in | Mark all as read |
+| `/api/reports` | GET | Logged in | Report numbers: the whole team for admins, your own tasks for trainees. Add `?format=csv` to download it |
+| `/api/health` | GET | Anyone | `200` when the app can reach its database, `503` when not. Used by Docker and CI |
 
 ## Data
 
@@ -112,7 +120,7 @@ Removing a user deletes their memberships, messages and notifications. Their tas
 
 ## Current limits
 
-- Some screens show sample data: the trainee dashboard's progress chart and evaluation batches, the calendar panel, and the Reports numbers. The report download buttons aren't connected yet.
+- Some screens show sample data: the trainee dashboard's progress chart and evaluation batches, and the calendar panel.
 - "Forgot password?" isn't connected yet.
 - SQLite needs permanent storage when hosted, or data can be lost on each deploy.
 - There are no unit tests yet. On every push, CI builds the app and the Docker image and runs an end-to-end check of sign-up, approval and login.

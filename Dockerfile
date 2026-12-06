@@ -39,8 +39,9 @@ EXPOSE 3000
 # The database lives here: mount a volume so data survives restarts
 VOLUME /data
 
+# /api/health answers 200 only when the app can reach its database
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD node -e "fetch('http://127.0.0.1:' + process.env.PORT + '/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+    CMD node -e "fetch('http://127.0.0.1:' + process.env.PORT + '/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 # Create or update the database tables (never drops data), then start the server
 CMD ["sh", "-c", "npx prisma db push --skip-generate && npx next start"]
