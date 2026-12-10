@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
+import { toCsv } from '@/lib/csv';
 
 // GET /api/reports             -> summary numbers for the Reports page
 // GET /api/reports?format=csv  -> the same report as a CSV download
@@ -34,16 +35,8 @@ function day(date: Date | null) {
   return date ? date.toISOString().slice(0, 10) : '';
 }
 
-// Quote every cell, and stop spreadsheet apps from running a cell as a formula.
-function csvCell(value: unknown) {
-  let text = value == null ? '' : String(value);
-  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
-  return '"' + text.replace(/"/g, '""') + '"';
-}
-
 function csvResponse(name: string, rows: unknown[][]) {
-  const body = rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
-  return new Response(body, {
+  return new Response(toCsv(rows), {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="${name}-${day(new Date())}.csv"`,

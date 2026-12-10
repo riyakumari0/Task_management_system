@@ -37,7 +37,8 @@ With a premium "Botanical Green" aesthetic, AstroTask provides a dual-role envir
 * **Database:** [Prisma ORM](https://www.prisma.io/) + SQLite
 * **Auth:** JWT in HTTP-only cookies (jose) + bcrypt password hashing, plus optional Google / X / Facebook login (OAuth 2.0 with PKCE)
 * **AI:** Google Gemini API (support triage with structured JSON output, rule-based fallback when no key is set)
-* **DevOps:** Docker (multi-stage, non-root, health check), GitHub Actions CI with end-to-end smoke tests
+* **Testing:** Vitest unit tests with mocked database and sessions
+* **DevOps:** Docker (multi-stage, non-root, health check), GitHub Actions CI with unit and end-to-end tests
 * **Styling:** Custom CSS (Botanical Green Theme)
 * **Icons:** [Lucide React](https://lucide.dev/)
 
@@ -100,5 +101,13 @@ docker exec astrotask npm run make-admin -- you@example.com   # after signing up
 
 Every push and pull request runs [GitHub Actions](.github/workflows/ci.yml):
 
-1. **Build and smoke test:** checks the database schema, type-checks and builds the app, then starts it and tests the health check, sign-up, approval, login, sessions, the admin report and CSV, and that no API leaks password hashes.
+1. **Build and smoke test:** runs the unit tests, checks the database schema, type-checks and builds the app, then starts it and tests the health check, sign-up, approval, login, sessions, the admin report and CSV, and that no API leaks password hashes.
 2. **Docker image:** builds the image, runs the container, and waits until Docker's own health check marks it healthy.
+
+## 🧪 Tests
+
+```bash
+npm test
+```
+
+The unit tests ([Vitest](https://vitest.dev/)) need no database or API keys. They cover session security (edited, wrongly signed and unsigned tokens, removed and unapproved users), report access and numbers, CSV formula protection, the AI support bot's fallbacks, and OAuth provider checks. See [FEATURES.md](FEATURES.md#tests) for the full list.

@@ -6,5 +6,7 @@ node_modules
 *.db
 *.db-journal
 coverage
+tests
+vitest.config.mts
 npm-debug.log*
 .DS_Store

@@ -1,5 +1,5 @@
 # Runs on every push and pull request to main:
-#   1. app:    type-check and build, then start the app and test login end to end
+#   1. app:    unit tests, type-check and build, then start the app and test login end to end
 #   2. docker: build the Docker image, run it, and check that it answers
 name: CI
 
@@ -38,6 +38,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Unit tests
+        run: npm test
 
       - name: Check the database schema
         run: npx prisma validate

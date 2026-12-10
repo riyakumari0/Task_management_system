@@ -117,10 +117,25 @@ Removing a user deletes their memberships, messages and notifications. Their tas
 | Google, X and Facebook login | `src/lib/oauth.ts` |
 | Database client | `src/lib/prisma.ts` |
 | First-admin script | `scripts/make-admin.mjs` |
+| CSV helpers | `src/lib/csv.ts` |
+| Unit tests | `tests/` |
 
 ## Current limits
 
 - Some screens show sample data: the trainee dashboard's progress chart and evaluation batches, and the calendar panel.
 - "Forgot password?" isn't connected yet.
 - SQLite needs permanent storage when hosted, or data can be lost on each deploy.
-- There are no unit tests yet. On every push, CI builds the app and the Docker image and runs an end-to-end check of sign-up, approval and login.
+
+## Tests
+
+`npm test` runs the unit tests in `tests/` with [Vitest](https://vitest.dev/). The login check and the database are replaced with fakes, so the tests need no database or keys.
+
+| File | What it checks |
+|---|---|
+| `tests/auth.test.ts` | Tokens can't be edited, signed with another secret or left unsigned. A weak `JWT_SECRET` is refused. Sessions take the role from the database and end when a user is removed or not approved. |
+| `tests/reports.test.ts` | Reports need a login. Trainees only get their own tasks. Team and personal numbers and CSV files are correct. |
+| `tests/csv.test.ts` | CSV quoting, and cells starting with `=`, `+`, `-` or `@` can't run as formulas. |
+| `tests/supportBot.test.ts` | The bot uses Gemini's answer, never puts the API key in the URL, can't write the admin escalation label, and falls back to fixed replies when Gemini fails. |
+| `tests/oauth.test.ts` | Unknown or unconfigured providers are refused, an unverified Google email is ignored, and callback URLs are built correctly. |
+
+On every push, CI runs these tests. It then builds the app and the Docker image, and runs an end-to-end check of sign-up, approval, login and reports.
