@@ -29,11 +29,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ provider
 
     const account = await prisma.oAuthAccount.findUnique({
       where: { provider_providerAccountId: { provider: name, providerAccountId: profile.id } },
-      include: { user: { select: { id: true, role: true, isApproved: true } } }
+      include: { user: { select: { id: true, role: true, isApproved: true, tokenVersion: true } } }
     });
     if (account) {
       if (!account.user.isApproved) return fail('oauth_pending');
-      await createSession(account.user.id, account.user.role);
+      await createSession(account.user.id, account.user.role, account.user.tokenVersion);
       return NextResponse.redirect(`${appUrl(req)}/dashboard`);
     }
 

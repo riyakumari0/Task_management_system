@@ -103,6 +103,29 @@ jobs:
           CSV=$(curl -fs -H "Cookie: session=$TOKEN" "$BASE/api/reports?format=csv")
           grep -q '^"Name","Email"' <<< "$CSV"
 
+          echo "Password reset: the old password and old logins stop working, the temporary one works"
+          curl -fs -X POST "$BASE/api/auth/register" -H "$JSON" \
+            -d '{"name":"CI Trainee","email":"trainee@example.com","password":"trainee-pass-123","role":"MEMBER"}'
+          PENDING=$(curl -fs -H "Cookie: session=$TOKEN" "$BASE/api/users/pending")
+          TRAINEE_ID=$(jq -r '.[] | select(.email == "trainee@example.com") | .id' <<< "$PENDING")
+          test -n "$TRAINEE_ID"
+          curl -fs -X PATCH -H "Cookie: session=$TOKEN" "$BASE/api/users/$TRAINEE_ID/approve" > /dev/null
+          trainee_login() {
+            curl -s -D - -o /dev/null -X POST "$BASE/api/auth/login" -H "$JSON" \
+              -d "{\"email\":\"trainee@example.com\",\"password\":\"$1\"}" \
+              | sed -nE 's/^[Ss]et-[Cc]ookie: session=([^;]+).*/\1/p'
+          }
+          OLD_LOGIN=$(trainee_login trainee-pass-123)
+          test -n "$OLD_LOGIN"
+          test "$(status -H "Cookie: session=$OLD_LOGIN" "$BASE/api/auth/me")" = 200
+          test "$(status -X POST -H "Cookie: session=$OLD_LOGIN" "$BASE/api/users/$TRAINEE_ID/reset-password")" = 403
+          RESET=$(curl -fs -X POST -H "Cookie: session=$TOKEN" "$BASE/api/users/$TRAINEE_ID/reset-password")
+          TEMP_PASSWORD=$(jq -r .temporaryPassword <<< "$RESET")
+          test "${#TEMP_PASSWORD}" -ge 12
+          test "$(status -H "Cookie: session=$OLD_LOGIN" "$BASE/api/auth/me")" = 401
+          test -z "$(trainee_login trainee-pass-123)"
+          test -n "$(trainee_login "$TEMP_PASSWORD")"
+
           echo "All checks passed"
 
       - name: Show server log

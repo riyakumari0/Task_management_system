@@ -12,6 +12,7 @@ export default function MembersPage() {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('MEMBER');
   const [addMessage, setAddMessage] = useState('');
+  const [resetResult, setResetResult] = useState<{ name: string; password: string } | null>(null);
 
   const handleAddRow = () => setUsers([...users, { name: '', email: '' }]);
   const handleRemoveRow = (index: number) => {
@@ -65,6 +66,18 @@ export default function MembersPage() {
     }
   };
 
+  const handleResetPassword = async (id: string, name: string) => {
+    if (!confirm(`Reset the password for ${name}? They will be logged out everywhere and need the new temporary password to log in.`)) return;
+    setResetResult(null);
+    const res = await fetch(`/api/users/${id}/reset-password`, { method: 'POST' });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setResetResult({ name, password: data.temporaryPassword });
+    } else {
+      alert(data.error || 'Failed to reset password');
+    }
+  };
+
   const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
     setAddMessage('');
@@ -109,6 +122,12 @@ export default function MembersPage() {
 
       <div className="card" style={{ marginBottom: '32px' }}>
         <h3 style={{ fontSize: '1rem', marginBottom: '16px', color: 'var(--text-main)' }}>Active Team</h3>
+        {resetResult && (
+          <div role="status" style={{ padding: '12px', background: 'var(--primary-light)', color: 'var(--primary)', borderRadius: '8px', marginBottom: '16px', fontSize: '0.875rem', fontWeight: 600 }}>
+            Temporary password for {resetResult.name}: <code style={{ userSelect: 'all', fontSize: '1rem' }}>{resetResult.password}</code>
+            <div style={{ fontWeight: 400, marginTop: '4px' }}>Share it with them privately. It is shown only once.</div>
+          </div>
+        )}
         {activeUsers.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>No active members.</p> : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {activeUsers.map(user => (
@@ -117,9 +136,14 @@ export default function MembersPage() {
                   <div style={{ fontWeight: 600 }}>{user.name}</div>
                   <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>{user.email} • Lvl {user.level} ({user.xp} XP)</div>
                 </div>
-                <button onClick={() => handleRemoveMember(user.id)} style={{ padding: '8px 16px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.875rem', background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}>
-                  Remove
-                </button>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button onClick={() => handleResetPassword(user.id, user.name)} style={{ padding: '8px 16px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.875rem', background: '#fff', color: 'var(--primary)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}>
+                    Reset password
+                  </button>
+                  <button onClick={() => handleRemoveMember(user.id)} style={{ padding: '8px 16px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.875rem', background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}>
+                    Remove
+                  </button>
+                </div>
               </div>
             ))}
           </div>

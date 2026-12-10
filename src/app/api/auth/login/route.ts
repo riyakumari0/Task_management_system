@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     if (!user.isApproved) {
       return NextResponse.json({ error: 'Your account is pending admin approval.' }, { status: 403 });
     }
-    await createSession(user.id, user.role);
+    await createSession(user.id, user.role, user.tokenVersion);
     return NextResponse.json({ user: { id: user.id, email: user.email, name: user.name, role: user.role } });
   } catch (error) {
     console.error('LOGIN ERROR', error);

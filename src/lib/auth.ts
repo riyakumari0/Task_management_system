@@ -16,10 +16,11 @@ function getKey() {
 export type SessionPayload = {
   userId: string;
   role: string;
+  ver?: number; // the user's tokenVersion when the token was made
   exp?: number;
 };
 
-export async function encrypt(payload: { userId: string; role: string }) {
+export async function encrypt(payload: { userId: string; role: string; ver?: number }) {
   return await new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
@@ -34,9 +35,9 @@ export async function decrypt(input: string): Promise<SessionPayload> {
   return payload as SessionPayload;
 }
 
-export async function createSession(userId: string, role: string) {
+export async function createSession(userId: string, role: string, tokenVersion = 0) {
   const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  const session = await encrypt({ userId, role });
+  const session = await encrypt({ userId, role, ver: tokenVersion });
 
   const cookieStore = await cookies();
   cookieStore.set('session', session, {
@@ -49,7 +50,8 @@ export async function createSession(userId: string, role: string) {
 }
 
 // Checks the cookie, then the database, so removed or unapproved users lose
-// access right away and the role is always the current one.
+// access right away and the role is always the current one. A token made
+// before the user's last password reset (older tokenVersion) is refused.
 export async function getSession(): Promise<{ userId: string; role: string } | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get('session')?.value;
@@ -65,9 +67,10 @@ export async function getSession(): Promise<{ userId: string; role: string } | n
 
   const user = await prisma.user.findUnique({
     where: { id: payload.userId },
-    select: { id: true, role: true, isApproved: true },
+    select: { id: true, role: true, isApproved: true, tokenVersion: true },
   });
   if (!user || !user.isApproved) return null;
+  if ((payload.ver ?? 0) !== user.tokenVersion) return null;
   return { userId: user.id, role: user.role };
 }
 

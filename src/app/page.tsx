@@ -143,7 +143,13 @@ export default function LandingAuth() {
                 <label htmlFor="password" style={{ display: 'block', fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.05em', color: 'var(--text-main)', marginBottom: '4px', textTransform: 'uppercase' }}>Password</label>
                 <input id="password" autoComplete={isLogin ? 'current-password' : 'new-password'} minLength={isLogin ? undefined : 8} required type="password" className="input-clean" value={password} onChange={e => setPassword(e.target.value)} placeholder={isLogin ? 'Enter your password' : 'At least 8 characters'} />
                 <div style={{ textAlign: 'right', marginTop: '8px' }}>
-                  <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', cursor: 'pointer' }}>Forgot password?</span>
+                  <button
+                    type="button"
+                    onClick={() => setError('Ask your Lead Evaluator to reset your password from Team Management. They will give you a temporary password to log in with.')}
+                    style={{ fontSize: '0.65rem', color: 'var(--text-muted)', cursor: 'pointer', background: 'none', border: 'none', padding: 0, fontFamily: 'inherit' }}
+                  >
+                    Forgot password?
+                  </button>
                 </div>
               </div>
 

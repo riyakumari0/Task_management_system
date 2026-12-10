@@ -16,6 +16,7 @@ model User {
   isApproved   Boolean         @default(false)
   xp           Int             @default(0)
   level        Int             @default(1)
+  tokenVersion Int             @default(0) // raised to log the user out everywhere, e.g. after a password reset
   projects         ProjectMember[]
   tasks            Task[]
   supportMessages  SupportMessage[]

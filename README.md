@@ -18,7 +18,7 @@ With a premium "Botanical Green" aesthetic, AstroTask provides a dual-role envir
 * **Dual-Role Dashboard:** Admins receive a high-level birds-eye view of all Active Deployments, project progress percentages, and top performing Trainees.
 * **Bulk Task Upload:** Need to import 500 prompts for RLHF? Instantly paste plain text lists or JSON arrays directly into the Kanban board to automatically generate massive task batches.
 * **Mass Assignment:** Assign hundreds of tasks to specific Trainees in a single click.
-* **Team Management:** Add Trainees manually, securely approve pending registrations, and remove inactive members (tasks are safely preserved and unassigned).
+* **Team Management:** Add Trainees manually, securely approve pending registrations, and remove inactive members (tasks are safely preserved and unassigned). Reset a trainee's forgotten password with one click: they get a random temporary password and are logged out on every device.
 * **AI Support Triage:** A Gemini-powered assistant answers trainee questions, asks for details when a problem is unclear, and escalates real issues to the admin queue. Admins mark tickets "Processing" or "Solved", and the trainee is notified.
 * **Progress Tracker:** See every trainee's level and XP in one table.
 * **Reports & CSV Export:** Live team numbers (tasks done, in progress, in review, pending approvals) and a one-click CSV with every trainee's XP, level and task counts.
@@ -101,7 +101,7 @@ docker exec astrotask npm run make-admin -- you@example.com   # after signing up
 
 Every push and pull request runs [GitHub Actions](.github/workflows/ci.yml):
 
-1. **Build and smoke test:** runs the unit tests, checks the database schema, type-checks and builds the app, then starts it and tests the health check, sign-up, approval, login, sessions, the admin report and CSV, and that no API leaks password hashes.
+1. **Build and smoke test:** runs the unit tests, checks the database schema, type-checks and builds the app, then starts it and tests the health check, sign-up, approval, login, sessions, the admin report and CSV, password reset (old password and old logins stop working), and that no API leaks password hashes.
 2. **Docker image:** builds the image, runs the container, and waits until Docker's own health check marks it healthy.
 
 ## 🧪 Tests
@@ -110,4 +110,4 @@ Every push and pull request runs [GitHub Actions](.github/workflows/ci.yml):
 npm test
 ```
 
-The unit tests ([Vitest](https://vitest.dev/)) need no database or API keys. They cover session security (edited, wrongly signed and unsigned tokens, removed and unapproved users), report access and numbers, CSV formula protection, the AI support bot's fallbacks, and OAuth provider checks. See [FEATURES.md](FEATURES.md#tests) for the full list.
+The unit tests ([Vitest](https://vitest.dev/)) need no database or API keys. They cover session security (edited, wrongly signed and unsigned tokens, removed and unapproved users, logins ended by a password reset), admin password reset, report access and numbers, CSV formula protection, the AI support bot's fallbacks, and OAuth provider checks. See [FEATURES.md](FEATURES.md#tests) for the full list.
