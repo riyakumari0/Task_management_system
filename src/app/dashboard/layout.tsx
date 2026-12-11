@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LayoutDashboard, Activity, Folder, FileText, Headphones, Settings, Bell, MoreHorizontal } from 'lucide-react';
+import { LayoutDashboard, Activity, Folder, FileText, Headphones, Settings, Bell, MoreHorizontal, Lock } from 'lucide-react';
 import Link from 'next/link';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -73,6 +73,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </nav>
 
         <nav style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'auto' }}>
+          <Link href="/dashboard/account" style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '16px', borderRadius: '12px', color: 'var(--text-muted)', fontWeight: 500, textDecoration: 'none' }}>
+            <Lock size={20} /> Account
+          </Link>
           <Link href="/dashboard/support" style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '16px', borderRadius: '12px', color: 'var(--text-muted)', fontWeight: 500, textDecoration: 'none' }}>
             <Headphones size={20} /> Support
           </Link>

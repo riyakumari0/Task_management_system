@@ -29,6 +29,7 @@ With a premium "Botanical Green" aesthetic, AstroTask provides a dual-role envir
 * **Notifications:** The navigation bell shows updates when an Admin starts on or resolves a support ticket.
 * **AI Support Chat:** Ask the assistant how the app works or about your own tasks. It hands anything it can't solve to a Lead Evaluator.
 * **My Report:** See your own progress and XP, and download your task history as a CSV.
+* **Account:** Change your password (for example, after an admin reset). Your other devices are logged out at once.
 * **Focus Mode:** A distraction-free timer built straight into the Kanban board to help Trainees power through deep-work evaluation batches.
 
 ## 🛠 Tech Stack
@@ -101,7 +102,7 @@ docker exec astrotask npm run make-admin -- you@example.com   # after signing up
 
 Every push and pull request runs [GitHub Actions](.github/workflows/ci.yml):
 
-1. **Build and smoke test:** runs the unit tests, checks the database schema, type-checks and builds the app, then starts it and tests the health check, sign-up, approval, login, sessions, the admin report and CSV, password reset (old password and old logins stop working), and that no API leaks password hashes.
+1. **Build and smoke test:** runs the unit tests, checks the database schema, type-checks and builds the app, then starts it and tests the health check, sign-up, approval, login, sessions, the admin report and CSV, password reset and password change (old passwords and old logins stop working), and that no API leaks password hashes.
 2. **Docker image:** builds the image, runs the container, and waits until Docker's own health check marks it healthy.
 
 ## 🧪 Tests
@@ -110,4 +111,4 @@ Every push and pull request runs [GitHub Actions](.github/workflows/ci.yml):
 npm test
 ```
 
-The unit tests ([Vitest](https://vitest.dev/)) need no database or API keys. They cover session security (edited, wrongly signed and unsigned tokens, removed and unapproved users, logins ended by a password reset), admin password reset, report access and numbers, CSV formula protection, the AI support bot's fallbacks, and OAuth provider checks. See [FEATURES.md](FEATURES.md#tests) for the full list.
+The unit tests ([Vitest](https://vitest.dev/)) need no database or API keys. They cover session security (edited, wrongly signed and unsigned tokens, removed and unapproved users, logins ended by a password reset), admin password reset, changing your own password, report access and numbers, CSV formula protection, the AI support bot's fallbacks, and OAuth provider checks. See [FEATURES.md](FEATURES.md#tests) for the full list.

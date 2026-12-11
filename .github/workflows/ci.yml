@@ -124,7 +124,22 @@ jobs:
           test "${#TEMP_PASSWORD}" -ge 12
           test "$(status -H "Cookie: session=$OLD_LOGIN" "$BASE/api/auth/me")" = 401
           test -z "$(trainee_login trainee-pass-123)"
-          test -n "$(trainee_login "$TEMP_PASSWORD")"
+          TEMP_LOGIN=$(trainee_login "$TEMP_PASSWORD")
+          test -n "$TEMP_LOGIN"
+
+          echo "Changing your own password: needs the current one, keeps this login, ends the others"
+          OTHER_DEVICE=$(trainee_login "$TEMP_PASSWORD")
+          test "$(status -X POST -H "Cookie: session=$TEMP_LOGIN" -H "$JSON" "$BASE/api/auth/change-password" \
+            -d '{"currentPassword":"wrong-password","newPassword":"trainee-new-pass-456"}')" = 400
+          FRESH_LOGIN=$(curl -s -D - -o /dev/null -X POST -H "Cookie: session=$TEMP_LOGIN" -H "$JSON" \
+            "$BASE/api/auth/change-password" \
+            -d "{\"currentPassword\":\"$TEMP_PASSWORD\",\"newPassword\":\"trainee-new-pass-456\"}" \
+            | sed -nE 's/^[Ss]et-[Cc]ookie: session=([^;]+).*/\1/p')
+          test -n "$FRESH_LOGIN"
+          test "$(status -H "Cookie: session=$FRESH_LOGIN" "$BASE/api/auth/me")" = 200
+          test "$(status -H "Cookie: session=$OTHER_DEVICE" "$BASE/api/auth/me")" = 401
+          test -z "$(trainee_login "$TEMP_PASSWORD")"
+          test -n "$(trainee_login trainee-new-pass-456)"
 
           echo "All checks passed"
 

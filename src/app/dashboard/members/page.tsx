@@ -125,7 +125,7 @@ export default function MembersPage() {
         {resetResult && (
           <div role="status" style={{ padding: '12px', background: 'var(--primary-light)', color: 'var(--primary)', borderRadius: '8px', marginBottom: '16px', fontSize: '0.875rem', fontWeight: 600 }}>
             Temporary password for {resetResult.name}: <code style={{ userSelect: 'all', fontSize: '1rem' }}>{resetResult.password}</code>
-            <div style={{ fontWeight: 400, marginTop: '4px' }}>Share it with them privately. It is shown only once.</div>
+            <div style={{ fontWeight: 400, marginTop: '4px' }}>Share it with them privately. It is shown only once. They can change it on their Account page.</div>
           </div>
         )}
         {activeUsers.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>No active members.</p> : (

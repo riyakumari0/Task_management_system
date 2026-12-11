@@ -14,6 +14,7 @@ AstroTask manages teams that do LLM training and evaluation work. Lead Evaluator
 | Delete a task (API only) | Yes | No |
 | Add, approve or remove members | Yes | No |
 | Reset a trainee's password | Yes | No |
+| Change their own password | Yes | Yes |
 | See trainees' emails and the leaderboard | Yes | No |
 | Support chat | Monitors all chats, marks issues | Their own chat only |
 
@@ -32,8 +33,15 @@ Admins can also add accounts directly. These are approved at once.
 2. The admin clicks **Reset password** next to the trainee under **Team Management**.
 3. The app makes a random 12-character temporary password. It is shown to the admin once, and only its bcrypt hash is stored.
 4. The trainee is logged out on every device, and gets a notification that their password was reset.
+5. The trainee logs in with the temporary password and changes it on the **Account** page.
 
 Only trainee passwords can be reset this way, so one admin can't take over another admin's account.
+
+### Changing your own password
+Anyone can change their password on the **Account** page (bottom of the sidebar):
+- They must enter their current password. The new one needs 8 to 72 characters and must be different.
+- They stay logged in on that device, and are logged out on every other device.
+- People who only sign in with Google, X or Facebook don't know their app password. They can ask an admin for a reset first.
 
 The first admin is made from the terminal, after signing up:
 
@@ -76,7 +84,7 @@ A 25-minute timer, available on a trainee's own tasks that are In progress.
 - Passwords are stored as bcrypt hashes, and no API returns them.
 - Logins use a signed, HTTP-only cookie that lasts 24 hours.
 - Every protected request checks the user in the database, so removing someone ends their access at once.
-- Each login token records the user's `tokenVersion`. A password reset raises it, which ends every older login.
+- Each login token records the user's `tokenVersion`. A password reset or change raises it, which ends every older login.
 - `JWT_SECRET` (at least 32 characters) is required. There is no default.
 - Roles are checked on the server, not just hidden on screen.
 - Database files and `.env` are kept out of Git.
@@ -90,6 +98,7 @@ A 25-minute timer, available on a trainee's own tasks that are In progress.
 | `/api/auth/oauth/[provider]` | GET | Anyone | Start Google, X or Facebook login |
 | `/api/auth/oauth/[provider]/callback` | GET | Anyone | Finish that login |
 | `/api/auth/me` | GET | Logged in | Current user |
+| `/api/auth/change-password` | POST | Logged in | Change your own password; logs out your other devices |
 | `/api/projects` | GET | Logged in | Projects the user can see |
 | `/api/projects` | POST | Admin | Create a project |
 | `/api/tasks` | GET | Logged in | Tasks the user can see |
@@ -122,6 +131,7 @@ Removing a user deletes their memberships, messages and notifications. Their tas
 |---|---|
 | Login and sign-up screen | `src/app/page.tsx` |
 | Dashboard screens | `src/app/dashboard/` |
+| Account page (change password) | `src/app/dashboard/account/page.tsx` |
 | API routes | `src/app/api/` |
 | Sessions and login checks | `src/lib/auth.ts` |
 | AI support bot | `src/lib/supportBot.ts` |
@@ -135,7 +145,6 @@ Removing a user deletes their memberships, messages and notifications. Their tas
 ## Current limits
 
 - Some screens show sample data: the trainee dashboard's progress chart and evaluation batches, and the calendar panel.
-- Trainees can't change their own password yet. A temporary password stays until an admin resets it again.
 - SQLite needs permanent storage when hosted, or data can be lost on each deploy.
 
 ## Tests
@@ -146,9 +155,10 @@ Removing a user deletes their memberships, messages and notifications. Their tas
 |---|---|
 | `tests/auth.test.ts` | Tokens can't be edited, signed with another secret or left unsigned. A weak `JWT_SECRET` is refused. Sessions take the role from the database, and end when a user is removed, not approved, or has their password reset. |
 | `tests/passwordReset.test.ts` | Only admins can reset, and only trainee passwords. The temporary password is random, stored only as a hash, ends old logins, and the trainee is notified. |
+| `tests/changePassword.test.ts` | Changing your password needs a login and the right current password. Too short, too long and unchanged passwords are refused. Only a hash is saved, other devices are logged out, and this one stays logged in. |
 | `tests/reports.test.ts` | Reports need a login. Trainees only get their own tasks. Team and personal numbers and CSV files are correct. |
 | `tests/csv.test.ts` | CSV quoting, and cells starting with `=`, `+`, `-` or `@` can't run as formulas. |
 | `tests/supportBot.test.ts` | The bot uses Gemini's answer, never puts the API key in the URL, can't write the admin escalation label, and falls back to fixed replies when Gemini fails. |
 | `tests/oauth.test.ts` | Unknown or unconfigured providers are refused, an unverified Google email is ignored, and callback URLs are built correctly. |
 
-On every push, CI runs these tests. It then builds the app and the Docker image, and runs an end-to-end check of sign-up, approval, login, reports and password reset.
+On every push, CI runs these tests. It then builds the app and the Docker image, and runs an end-to-end check of sign-up, approval, login, reports, password reset and password change.

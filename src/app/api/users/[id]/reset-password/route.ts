@@ -35,7 +35,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
         data: {
           userId: id,
           title: 'Password reset',
-          message: 'A Lead Evaluator reset your password. If you did not ask for this, contact them.',
+          message: 'A Lead Evaluator reset your password. Change it on the Account page. If you did not ask for this, contact them.',
         },
       }),
     ]);
