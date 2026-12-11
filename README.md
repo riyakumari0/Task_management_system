@@ -24,7 +24,7 @@ With a premium "Botanical Green" aesthetic, AstroTask provides a dual-role envir
 * **Reports & CSV Export:** Live team numbers (tasks done, in progress, in review, pending approvals) and a one-click CSV with every trainee's XP, level and task counts.
 
 ### 👨‍💻 LLM Trainee (Member) Features
-* **Personalized Workspace:** Trainees get a dedicated view showing only the projects and tasks assigned to them.
+* **Personalized Workspace:** Trainees get a dedicated view showing only the projects and tasks assigned to them, with a real weekly progress chart (tasks finished per day, compared with last week) and their next tasks by due date.
 * **Gamification:** Completing a task awards 50 XP (once per task). Every 100 XP is a new level, shown on the Track page. Admins see the Top Performers leaderboard.
 * **Notifications:** The navigation bell shows updates when an Admin starts on or resolves a support ticket.
 * **AI Support Chat:** Ask the assistant how the app works or about your own tasks. It hands anything it can't solve to a Lead Evaluator.

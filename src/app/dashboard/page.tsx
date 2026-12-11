@@ -1,13 +1,31 @@
 "use client";
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { changeLabel, chartMax, dailyCounts } from '@/lib/progress';
+
+type Progress = {
+  xp: number;
+  level: number;
+  total: number;
+  counts: { TODO: number; IN_PROGRESS: number; REVIEW: number; DONE: number };
+  completedAt: string[];
+  tasks: { id: string; title: string; status: string; dueDate: string | null; projectId: string; projectName: string }[];
+};
+
+const STATUS_LABEL: Record<string, string> = { TODO: 'To do', IN_PROGRESS: 'In progress', REVIEW: 'In review', DONE: 'Done' };
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Due dates are calendar days, so show them in UTC to avoid shifting a day
+const formatDue = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' });
+const isOverdue = (iso: string) => new Date(iso).getTime() + DAY_MS < Date.now();
 
 export default function DashboardPage() {
   const [user, setUser] = useState<any>(null);
   const [projects, setProjects] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
+  const [progress, setProgress] = useState<Progress | null>(null);
   const [loading, setLoading] = useState(true);
-  
+
   useEffect(() => {
     fetch('/api/auth/me').then(r => r.json()).then(data => {
       setUser(data.user);
@@ -15,6 +33,8 @@ export default function DashboardPage() {
         fetch('/api/projects').then(r => r.json()).then(setProjects);
         if (data.user.role === 'ADMIN') {
           fetch('/api/users/leaderboard').then(r => r.json()).then(setLeaderboard);
+        } else {
+          fetch('/api/me/progress').then(r => (r.ok ? r.json() : null)).then(setProgress).catch(() => {});
         }
       }
       setLoading(false);
@@ -24,6 +44,16 @@ export default function DashboardPage() {
   if (loading) return <div>Loading dashboard...</div>;
 
   const isAdmin = user?.role === 'ADMIN';
+
+  // Trainee chart: tasks finished on each of the last 7 days, compared with the 7 before
+  const twoWeeks = dailyCounts((progress?.completedAt ?? []).map(d => new Date(d)), 14);
+  const week = twoWeeks.slice(7);
+  const doneThisWeek = week.reduce((sum, n) => sum + n, 0);
+  const doneLastWeek = twoWeeks.slice(0, 7).reduce((sum, n) => sum + n, 0);
+  const yMax = chartMax(week);
+  const weekDays = week.map((_, i) => new Date(Date.now() - (6 - i) * DAY_MS));
+  const totalTasks = progress?.total ?? 0;
+  const doneTasks = progress?.counts.DONE ?? 0;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', paddingBottom: '40px' }}>
@@ -139,7 +169,7 @@ export default function DashboardPage() {
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '24px' }}>
-            {/* Tasks Progress Chart Dummy */}
+            {/* Tasks Progress: tasks finished on each of the last 7 days */}
             <div className="card">
               <div className="flex-between" style={{ marginBottom: '24px' }}>
                 <h3 style={{ fontSize: '1rem' }}>Tasks Progress</h3>
@@ -148,57 +178,73 @@ export default function DashboardPage() {
                 </select>
               </div>
               <div style={{ display: 'flex', gap: '24px' }}>
-                <div style={{ flex: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '150px', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px', position: 'relative' }}>
-                  {[60, 40, 30, 80, 50, 20, 10].map((h, i) => (
-                    <div key={i} style={{ width: '12px', height: `${h}%`, background: 'var(--primary)', borderRadius: '6px 6px 0 0' }}></div>
+                <div
+                  role="img"
+                  aria-label={`Tasks finished in the last 7 days: ${week.map((n, i) => `${weekDays[i].toLocaleDateString('en-US', { weekday: 'long' })} ${n}`).join(', ')}`}
+                  style={{ flex: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '150px', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px', position: 'relative' }}
+                >
+                  {week.map((n, i) => (
+                    <div key={i} title={`${n} finished`} style={{ width: '12px', height: `${(n / yMax) * 100}%`, minHeight: '4px', opacity: n ? 1 : 0.25, background: 'var(--primary)', borderRadius: '6px 6px 0 0' }}></div>
                   ))}
                   {/* Y Axis Labels */}
                   <div style={{ position: 'absolute', left: '-20px', top: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', fontSize: '0.65rem', color: 'var(--text-muted)' }}>
-                    <span>05</span><span>04</span><span>03</span><span>02</span><span>01</span><span>0</span>
+                    {[5, 4, 3, 2, 1, 0].map(step => {
+                      const value = (yMax / 5) * step;
+                      return <span key={step}>{value === 0 ? '0' : String(value).padStart(2, '0')}</span>;
+                    })}
                   </div>
                 </div>
                 <div style={{ width: '100px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div>
-                    <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>Tokens Reviewed</div>
-                    <div className="flex-between"><span style={{ fontWeight: 700 }}>150k</span> <span className="badge" style={{ background: '#ffedd5', color: 'var(--secondary)' }}>+12%</span></div>
+                    <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>Done This Week</div>
+                    <div className="flex-between"><span style={{ fontWeight: 700 }}>{doneThisWeek}</span> <span className="badge" title="Compared with the week before" style={{ background: '#ffedd5', color: 'var(--secondary)' }}>{changeLabel(doneThisWeek, doneLastWeek)}</span></div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>Prompts Created</div>
-                    <div className="flex-between"><span style={{ fontWeight: 700 }}>320</span> <span className="badge" style={{ background: '#ffedd5', color: 'var(--secondary)' }}>+5%</span></div>
+                    <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>Tasks Completed</div>
+                    <div className="flex-between"><span style={{ fontWeight: 700 }}>{doneTasks}</span> <span className="badge" title="Share of your tasks that are done" style={{ background: '#ffedd5', color: 'var(--secondary)' }}>{totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 100)}%</span></div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>Models Tuned</div>
-                    <div className="flex-between"><span style={{ fontWeight: 700 }}>5</span> <span className="badge" style={{ background: '#ffedd5', color: 'var(--secondary)' }}>100%</span></div>
+                    <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>Total XP</div>
+                    <div className="flex-between"><span style={{ fontWeight: 700 }}>{progress?.xp ?? 0}</span> <span className="badge" style={{ background: '#ffedd5', color: 'var(--secondary)' }}>Lvl {progress?.level ?? 1}</span></div>
                   </div>
                 </div>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', paddingLeft: '4px', paddingRight: '120px', fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+                {weekDays.map((day, i) => <span key={i}>{day.toLocaleDateString('en-US', { weekday: 'narrow' })}</span>)}
               </div>
             </div>
 
-            {/* Assignments Dummy */}
+            {/* My Tasks: open tasks first (soonest due), then recently finished */}
             <div className="card">
-              <h3 style={{ fontSize: '1rem', marginBottom: '8px' }}>Eval Batches (12)</h3>
+              <h3 style={{ fontSize: '1rem', marginBottom: '8px' }}>My Tasks ({totalTasks})</h3>
               <div style={{ fontSize: '0.75rem', color: 'var(--secondary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <span style={{ display: 'inline-block', width: '12px', height: '12px', borderRadius: '50%', background: 'var(--secondary)' }}></span> 2/5 completed
+                <span style={{ display: 'inline-block', width: '12px', height: '12px', borderRadius: '50%', background: 'var(--secondary)' }}></span> {doneTasks}/{totalTasks} completed
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {[{title: 'Safety Guidelines Eval', date: '01 Feb 2024', grade: '86/100', checked: true}, {title: 'Reasoning Prompts', date: '01 Feb 2024', grade: '90/100', checked: true}, {title: 'RLHF Preference Ranking', date: '13 Mar 2024', grade: '0/100', checked: false}].map((a, i) => (
-                  <div key={i} className="flex-between">
-                    <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                      <input type="checkbox" checked={a.checked} readOnly style={{ accentColor: 'var(--primary)', marginTop: '4px' }} />
-                      <div>
-                        <div style={{ fontSize: '0.875rem', fontWeight: 600, color: a.checked ? 'var(--text-main)' : 'var(--text-muted)' }}>{a.title}</div>
-                        <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>{a.date}</div>
+                {(progress?.tasks ?? []).length === 0 && <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>No tasks assigned yet.</div>}
+                {(progress?.tasks ?? []).map(task => {
+                  const done = task.status === 'DONE';
+                  const overdue = !done && task.dueDate !== null && isOverdue(task.dueDate);
+                  return (
+                    <div key={task.id} className="flex-between">
+                      <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                        <input type="checkbox" checked={done} readOnly aria-label={done ? 'Done' : 'Not done'} style={{ accentColor: 'var(--primary)', marginTop: '4px' }} />
+                        <div>
+                          <Link href={`/dashboard/projects/${task.projectId}`} style={{ textDecoration: 'none' }}>
+                            <div style={{ fontSize: '0.875rem', fontWeight: 600, color: done ? 'var(--text-muted)' : 'var(--text-main)' }}>{task.title}</div>
+                          </Link>
+                          <div style={{ fontSize: '0.65rem', color: overdue ? 'var(--danger)' : 'var(--text-muted)' }}>
+                            {task.projectName}{task.dueDate ? ` · ${overdue ? 'Overdue' : 'Due'} ${formatDue(task.dueDate)}` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontSize: '0.875rem', fontWeight: 700 }}>{STATUS_LABEL[task.status] ?? task.status}</div>
+                        <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>Status</div>
                       </div>
                     </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '0.875rem', fontWeight: 700 }}>{a.grade}</div>
-                      <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>{a.checked ? 'Score' : 'Pending'}</div>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>

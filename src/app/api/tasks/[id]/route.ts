@@ -50,8 +50,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     const task = await tx.task.update({
       where: { id },
-      // A task leaving DONE can't earn XP again (also covers tasks finished before this flag existed)
-      data: { status, ...(currentTask.status === 'DONE' ? { xpAwarded: true } : {}) }
+      data: {
+        status,
+        // A task leaving DONE can't earn XP again (also covers tasks finished before this flag existed)
+        ...(currentTask.status === 'DONE' ? { xpAwarded: true } : {}),
+        // Remember when it was finished, for the progress chart
+        ...(status === 'DONE' && currentTask.status !== 'DONE' ? { completedAt: new Date() } : {}),
+        ...(status !== 'DONE' ? { completedAt: null } : {}),
+      }
     });
     return { task, xpAwarded };
   });

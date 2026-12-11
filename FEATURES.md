@@ -56,6 +56,12 @@ npm run make-admin -- you@example.com
 - Tasks can be added one at a time, or pasted in bulk as plain text (one task per line) or a JSON array.
 - Progress is the share of a project's tasks that are Done.
 
+### Trainee dashboard
+- **Tasks Progress** shows how many of the trainee's tasks were finished on each of the last 7 days. Days follow the trainee's own time zone.
+- Next to it: tasks done this week (compared with the week before), total tasks completed with the % done, and total XP with the level.
+- **My Tasks** lists up to 4 of the trainee's tasks: open ones first (soonest due date first, overdue shown in red), then the most recently finished.
+- A task's finish time (`completedAt`) is saved when it moves to Done, and cleared if it moves back. Tasks finished before this existed use their last update time.
+
 ### XP and levels
 - A trainee earns **50 XP** for moving a task assigned to them to Done.
 - XP is given **once per task**. Moving it back and finishing it again earns nothing.
@@ -104,6 +110,7 @@ A 25-minute timer, available on a trainee's own tasks that are In progress.
 | `/api/tasks` | GET | Logged in | Tasks the user can see |
 | `/api/tasks` | POST | Admin | Create one task or many |
 | `/api/tasks/[id]` | PATCH | Admin or assignee | Change status |
+| `/api/me/progress` | GET | Logged in | Your own task counts, recent finish times and next tasks, for the dashboard |
 | `/api/tasks/[id]` | DELETE | Admin | Delete a task |
 | `/api/users` | GET | Logged in | Trainees (emails for admins only) |
 | `/api/users/add` | POST | Admin | Add members |
@@ -140,11 +147,12 @@ Removing a user deletes their memberships, messages and notifications. Their tas
 | First-admin script | `scripts/make-admin.mjs` |
 | CSV helpers | `src/lib/csv.ts` |
 | Temporary passwords | `src/lib/passwords.ts` |
+| Dashboard chart and task list helpers | `src/lib/progress.ts` |
 | Unit tests | `tests/` |
 
 ## Current limits
 
-- Some screens show sample data: the trainee dashboard's progress chart and evaluation batches, and the calendar panel.
+- The calendar panel on the right of the dashboard still shows sample data.
 - SQLite needs permanent storage when hosted, or data can be lost on each deploy.
 
 ## Tests
@@ -155,6 +163,8 @@ Removing a user deletes their memberships, messages and notifications. Their tas
 |---|---|
 | `tests/auth.test.ts` | Tokens can't be edited, signed with another secret or left unsigned. A weak `JWT_SECRET` is refused. Sessions take the role from the database, and end when a user is removed, not approved, or has their password reset. |
 | `tests/passwordReset.test.ts` | Only admins can reset, and only trainee passwords. The temporary password is random, stored only as a hash, ends old logins, and the trainee is notified. |
+| `tests/tasks.test.ts` | Only an admin or the assignee can move a task. XP is given once, only to the assignee, with the right level. The finish time is saved and cleared correctly. |
+| `tests/progress.test.ts` | The dashboard API only reads your own tasks. The chart's day counts (across month ends and in any time zone), week-on-week change, axis size and task order are correct. |
 | `tests/changePassword.test.ts` | Changing your password needs a login and the right current password. Too short, too long and unchanged passwords are refused. Only a hash is saved, other devices are logged out, and this one stays logged in. |
 | `tests/reports.test.ts` | Reports need a login. Trainees only get their own tasks. Team and personal numbers and CSV files are correct. |
 | `tests/csv.test.ts` | CSV quoting, and cells starting with `=`, `+`, `-` or `@` can't run as formulas. |

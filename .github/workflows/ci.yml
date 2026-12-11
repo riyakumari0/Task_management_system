@@ -73,6 +73,7 @@ jobs:
           echo "Protected APIs need a login"
           test "$(status "$BASE/api/auth/me")" = 401
           test "$(status "$BASE/api/reports")" = 401
+          test "$(status "$BASE/api/me/progress")" = 401
 
           echo "Signing up as admin is only a request: login stays blocked until approved"
           curl -fs -X POST "$BASE/api/auth/register" -H "$JSON" \
@@ -140,6 +141,10 @@ jobs:
           test "$(status -H "Cookie: session=$OTHER_DEVICE" "$BASE/api/auth/me")" = 401
           test -z "$(trainee_login "$TEMP_PASSWORD")"
           test -n "$(trainee_login trainee-new-pass-456)"
+
+          echo "The trainee dashboard gets real progress numbers"
+          PROGRESS=$(curl -fs -H "Cookie: session=$FRESH_LOGIN" "$BASE/api/me/progress")
+          jq -e '.total == 0 and .counts.DONE == 0 and (.tasks | length) == 0' <<< "$PROGRESS" > /dev/null
 
           echo "All checks passed"
 
