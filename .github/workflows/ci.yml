@@ -74,6 +74,7 @@ jobs:
           test "$(status "$BASE/api/auth/me")" = 401
           test "$(status "$BASE/api/reports")" = 401
           test "$(status "$BASE/api/me/progress")" = 401
+          test "$(status "$BASE/api/calendar")" = 401
 
           echo "Signing up as admin is only a request: login stays blocked until approved"
           curl -fs -X POST "$BASE/api/auth/register" -H "$JSON" \
@@ -145,6 +146,17 @@ jobs:
           echo "The trainee dashboard gets real progress numbers"
           PROGRESS=$(curl -fs -H "Cookie: session=$FRESH_LOGIN" "$BASE/api/me/progress")
           jq -e '.total == 0 and .counts.DONE == 0 and (.tasks | length) == 0' <<< "$PROGRESS" > /dev/null
+
+          echo "A task with a due date shows up in the trainee's calendar; a bad date is refused"
+          PROJECT=$(curl -fs -X POST -H "Cookie: session=$TOKEN" -H "$JSON" "$BASE/api/projects" \
+            -d "{\"name\":\"CI Project\",\"memberIds\":[\"$TRAINEE_ID\"]}")
+          PROJECT_ID=$(jq -r .id <<< "$PROJECT")
+          test "$(status -X POST -H "Cookie: session=$TOKEN" -H "$JSON" "$BASE/api/tasks" \
+            -d "{\"title\":\"Bad date\",\"dueDate\":\"not-a-date\",\"projectId\":\"$PROJECT_ID\"}")" = 400
+          curl -fs -X POST -H "Cookie: session=$TOKEN" -H "$JSON" "$BASE/api/tasks" \
+            -d "{\"title\":\"Rate answers\",\"dueDate\":\"$(date -u +%F)\",\"projectId\":\"$PROJECT_ID\",\"assigneeId\":\"$TRAINEE_ID\"}" > /dev/null
+          CALENDAR=$(curl -fs -H "Cookie: session=$FRESH_LOGIN" "$BASE/api/calendar")
+          jq -e 'length == 1 and .[0].title == "Rate answers" and .[0].projectName == "CI Project"' <<< "$CALENDAR" > /dev/null
 
           echo "All checks passed"
 

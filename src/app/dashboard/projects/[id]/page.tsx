@@ -2,6 +2,7 @@
 import { useEffect, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { Clock, CheckCircle, Play } from 'lucide-react';
+import { formatDueDate, isOverdue } from '@/lib/calendar';
 
 export default function ProjectBoard({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -9,7 +10,7 @@ export default function ProjectBoard({ params }: { params: Promise<{ id: string 
   const [users, setUsers] = useState<any[]>([]);
   const [showNewTask, setShowNewTask] = useState(false);
   const [isBulkMode, setIsBulkMode] = useState(false);
-  const [newTask, setNewTask] = useState({ title: '', description: '', assigneeId: '' });
+  const [newTask, setNewTask] = useState({ title: '', description: '', assigneeId: '', dueDate: '' });
   const [bulkData, setBulkData] = useState('');
   const [bulkAssignee, setBulkAssignee] = useState('');
   const [user, setUser] = useState<any>(null);
@@ -46,7 +47,7 @@ export default function ProjectBoard({ params }: { params: Promise<{ id: string 
       const created = await res.json();
       setTasks([...tasks, created]);
       setShowNewTask(false);
-      setNewTask({ title: '', description: '', assigneeId: '' });
+      setNewTask({ title: '', description: '', assigneeId: '', dueDate: '' });
     }
   };
 
@@ -59,6 +60,7 @@ export default function ProjectBoard({ params }: { params: Promise<{ id: string 
         tasksToCreate = parsed.map(p => ({
           title: p.title || p.prompt || 'Untitled Task',
           description: p.description || '',
+          dueDate: p.dueDate || null,
           projectId: id,
           assigneeId: bulkAssignee || null
         }));
@@ -83,6 +85,9 @@ export default function ProjectBoard({ params }: { params: Promise<{ id: string 
         fetch(`/api/tasks?projectId=${id}`).then(r => r.json()).then(setTasks);
         setShowNewTask(false);
         setBulkData('');
+      } else {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || 'Could not upload the tasks');
       }
     }
   };
@@ -131,6 +136,7 @@ export default function ProjectBoard({ params }: { params: Promise<{ id: string 
             <form onSubmit={handleCreateTask} style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
               <input required type="text" className="input-clean" placeholder="Task Title" value={newTask.title} onChange={e => setNewTask({...newTask, title: e.target.value})} style={{ flex: 1, minWidth: '200px' }} />
               <input type="text" className="input-clean" placeholder="Description" value={newTask.description} onChange={e => setNewTask({...newTask, description: e.target.value})} style={{ flex: 2, minWidth: '300px' }} />
+              <input type="date" className="input-clean" aria-label="Due date" title="Due date (optional)" value={newTask.dueDate} onChange={e => setNewTask({...newTask, dueDate: e.target.value})} style={{ flex: 1, minWidth: '150px' }} />
               <select className="input-clean" value={newTask.assigneeId} onChange={e => setNewTask({...newTask, assigneeId: e.target.value})} style={{ flex: 1, minWidth: '150px' }}>
                 <option value="">Assign Member</option>
                 {users.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
@@ -139,7 +145,7 @@ export default function ProjectBoard({ params }: { params: Promise<{ id: string 
             </form>
           ) : (
             <form onSubmit={handleBulkSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Paste a list of prompts (each line becomes a task) or a valid JSON array.</p>
+              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Paste a list of prompts (each line becomes a task) or a valid JSON array. JSON items can have a <code>dueDate</code> like &quot;2026-12-20&quot;.</p>
               <textarea 
                 className="input-clean" 
                 rows={6} 
@@ -173,6 +179,11 @@ export default function ProjectBoard({ params }: { params: Promise<{ id: string 
                 <div key={task.id} className="card" style={{ padding: '16px', display: 'flex', flexDirection: 'column' }}>
                   <h4 style={{ marginBottom: '8px', fontSize: '1rem' }}>{task.title}</h4>
                   <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginBottom: '16px' }}>{task.description}</p>
+                  {task.dueDate && (
+                    <p style={{ fontSize: '0.75rem', fontWeight: 600, marginTop: '-8px', marginBottom: '12px', color: task.status !== 'DONE' && isOverdue(task.dueDate) ? 'var(--danger)' : 'var(--text-muted)' }}>
+                      {task.status !== 'DONE' && isOverdue(task.dueDate) ? 'Overdue' : 'Due'} {formatDueDate(task.dueDate)}
+                    </p>
+                  )}
                   
                   <div className="flex-between" style={{ marginTop: 'auto', gap: '8px', flexWrap: 'wrap' }}>
                     <select 

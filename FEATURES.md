@@ -56,6 +56,14 @@ npm run make-admin -- you@example.com
 - Tasks can be added one at a time, or pasted in bulk as plain text (one task per line) or a JSON array.
 - Progress is the share of a project's tasks that are Done.
 
+### Due dates and calendar
+- Admins can give a task a due date with the date picker in **New Task**, or a `dueDate` like `"2026-12-20"` in bulk JSON. Invalid dates are refused.
+- Task cards show "Due 20 Dec", or "Overdue" in red once the day has passed.
+- The calendar on the right of every dashboard page shows today and the next 5 days. A dot marks days with something due.
+- Clicking a day lists what's due that day. Today also lists overdue tasks first, in red.
+- Trainees see their own unfinished tasks. Admins see the whole team's, with who each task is assigned to, and an **+ Add Task** link.
+- Due dates are calendar days, so they never shift by a day in another time zone.
+
 ### Trainee dashboard
 - **Tasks Progress** shows how many of the trainee's tasks were finished on each of the last 7 days. Days follow the trainee's own time zone.
 - Next to it: tasks done this week (compared with the week before), total tasks completed with the % done, and total XP with the level.
@@ -110,6 +118,7 @@ A 25-minute timer, available on a trainee's own tasks that are In progress.
 | `/api/tasks` | GET | Logged in | Tasks the user can see |
 | `/api/tasks` | POST | Admin | Create one task or many |
 | `/api/tasks/[id]` | PATCH | Admin or assignee | Change status |
+| `/api/calendar` | GET | Logged in | Unfinished tasks due soon or overdue: your own, or the whole team's for admins |
 | `/api/me/progress` | GET | Logged in | Your own task counts, recent finish times and next tasks, for the dashboard |
 | `/api/tasks/[id]` | DELETE | Admin | Delete a task |
 | `/api/users` | GET | Logged in | Trainees (emails for admins only) |
@@ -148,11 +157,12 @@ Removing a user deletes their memberships, messages and notifications. Their tas
 | CSV helpers | `src/lib/csv.ts` |
 | Temporary passwords | `src/lib/passwords.ts` |
 | Dashboard chart and task list helpers | `src/lib/progress.ts` |
+| Calendar panel | `src/app/dashboard/CalendarPanel.tsx` |
+| Due date helpers | `src/lib/calendar.ts` |
 | Unit tests | `tests/` |
 
 ## Current limits
 
-- The calendar panel on the right of the dashboard still shows sample data.
 - SQLite needs permanent storage when hosted, or data can be lost on each deploy.
 
 ## Tests
@@ -163,7 +173,8 @@ Removing a user deletes their memberships, messages and notifications. Their tas
 |---|---|
 | `tests/auth.test.ts` | Tokens can't be edited, signed with another secret or left unsigned. A weak `JWT_SECRET` is refused. Sessions take the role from the database, and end when a user is removed, not approved, or has their password reset. |
 | `tests/passwordReset.test.ts` | Only admins can reset, and only trainee passwords. The temporary password is random, stored only as a hash, ends old logins, and the trainee is notified. |
-| `tests/tasks.test.ts` | Only an admin or the assignee can move a task. XP is given once, only to the assignee, with the right level. The finish time is saved and cleared correctly. |
+| `tests/tasks.test.ts` | Only an admin or the assignee can move a task. XP is given once, only to the assignee, with the right level. The finish time is saved and cleared correctly. Only admins create tasks, and invalid due dates are refused (single and bulk). |
+| `tests/calendar.test.ts` | Due dates keep their calendar day in any time zone. Overdue tasks, the next days across month and year ends, and each day's list are correct. The calendar API gives trainees only their own tasks. |
 | `tests/progress.test.ts` | The dashboard API only reads your own tasks. The chart's day counts (across month ends and in any time zone), week-on-week change, axis size and task order are correct. |
 | `tests/changePassword.test.ts` | Changing your password needs a login and the right current password. Too short, too long and unchanged passwords are refused. Only a hash is saved, other devices are logged out, and this one stays logged in. |
 | `tests/reports.test.ts` | Reports need a login. Trainees only get their own tasks. Team and personal numbers and CSV files are correct. |

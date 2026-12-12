@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LayoutDashboard, Activity, Folder, FileText, Headphones, Settings, Bell, MoreHorizontal, Lock } from 'lucide-react';
+import { LayoutDashboard, Activity, Folder, FileText, Headphones, Settings, Bell, Lock } from 'lucide-react';
 import Link from 'next/link';
+import CalendarPanel from './CalendarPanel';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<any>(null);
@@ -128,43 +129,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{user.role === 'ADMIN' ? 'Lead Evaluator' : 'LLM Trainee'} - Lvl {user.level}</p>
         </div>
 
-        <div className="card" style={{ padding: '24px' }}>
-          <div className="flex-between" style={{ marginBottom: '24px' }}>
-            <h3 style={{ fontSize: '1rem' }}>March</h3>
-            <button className="badge" style={{ border: 'none', cursor: 'pointer', background: '#f1f5f9', color: 'var(--text-main)' }}>+ Add Task</button>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
-            {['mon','tue','wed','thu','fri','sat'].map((d, i) => (
-              <div key={d} style={{ textAlign: 'center', padding: '8px', borderRadius: '8px', background: d === 'wed' ? 'var(--primary)' : 'transparent', color: d === 'wed' ? '#fff' : 'var(--text-muted)', width: '40px' }}>
-                <div style={{ fontWeight: 700, marginBottom: '4px', color: d === 'wed' ? '#fff' : 'var(--text-main)' }}>{i + 4}</div>
-                <div style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>{d}</div>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', paddingTop: '4px' }}>09:00</div>
-              <div style={{ flex: 1, borderLeft: '3px solid var(--primary)', paddingLeft: '12px' }}>
-                <div className="flex-between">
-                  <h4 style={{ fontSize: '0.875rem' }}>RLHF Annotation</h4>
-                  <MoreHorizontal size={16} color="var(--text-muted)" />
-                </div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>10:00am - 12:00pm</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', paddingTop: '4px' }}>12:00</div>
-              <div style={{ flex: 1, borderLeft: '3px solid var(--primary)', paddingLeft: '12px' }}>
-                <div className="flex-between">
-                  <h4 style={{ fontSize: '0.875rem' }}>Prompt Eval</h4>
-                  <MoreHorizontal size={16} color="var(--text-muted)" />
-                </div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>12:00pm - 01:00pm</div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <CalendarPanel isAdmin={user.role === 'ADMIN'} />
 
         <div className="card" style={{ background: 'var(--primary-light)' }}>
           <h3 style={{ fontSize: '1rem', marginBottom: '16px', textAlign: 'center' }}>Members</h3>

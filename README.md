@@ -18,6 +18,7 @@ With a premium "Botanical Green" aesthetic, AstroTask provides a dual-role envir
 * **Dual-Role Dashboard:** Admins receive a high-level birds-eye view of all Active Deployments, project progress percentages, and top performing Trainees.
 * **Bulk Task Upload:** Need to import 500 prompts for RLHF? Instantly paste plain text lists or JSON arrays directly into the Kanban board to automatically generate massive task batches.
 * **Mass Assignment:** Assign hundreds of tasks to specific Trainees in a single click.
+* **Due Dates & Team Calendar:** Set due dates when creating tasks (or in bulk JSON). The dashboard calendar shows what's due each day across the team, with overdue work in red.
 * **Team Management:** Add Trainees manually, securely approve pending registrations, and remove inactive members (tasks are safely preserved and unassigned). Reset a trainee's forgotten password with one click: they get a random temporary password and are logged out on every device.
 * **AI Support Triage:** A Gemini-powered assistant answers trainee questions, asks for details when a problem is unclear, and escalates real issues to the admin queue. Admins mark tickets "Processing" or "Solved", and the trainee is notified.
 * **Progress Tracker:** See every trainee's level and XP in one table.
@@ -29,6 +30,7 @@ With a premium "Botanical Green" aesthetic, AstroTask provides a dual-role envir
 * **Notifications:** The navigation bell shows updates when an Admin starts on or resolves a support ticket.
 * **AI Support Chat:** Ask the assistant how the app works or about your own tasks. It hands anything it can't solve to a Lead Evaluator.
 * **My Report:** See your own progress and XP, and download your task history as a CSV.
+* **My Calendar:** See your tasks due over the next days, and anything overdue.
 * **Account:** Change your password (for example, after an admin reset). Your other devices are logged out at once.
 * **Focus Mode:** A distraction-free timer built straight into the Kanban board to help Trainees power through deep-work evaluation batches.
 
