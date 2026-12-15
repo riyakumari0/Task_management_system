@@ -25,6 +25,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
+  // Avoid redundant writes when the requested status is unchanged.
+  if (currentTask.status === status) {
+    return NextResponse.json({ task: currentTask, xpAwarded: 0 });
+  }
+
   const result = await prisma.$transaction(async (tx) => {
     let xpAwarded = 0;
 
